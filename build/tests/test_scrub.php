@@ -329,7 +329,7 @@ class secret_generator {
      * @return int the id of the new row
      */
     public function insert_row(string $table, array $values): int {
-        // A user row without a username would appear nameless in the test messages.
+        // The test messages report each account by its username. A user row without one gets secretuser.
         if ($table == 'user' && !array_key_exists('username', $values)) {
             $values['username'] = 'secretuser';
         }

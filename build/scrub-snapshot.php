@@ -119,7 +119,8 @@ foreach (['sessions', 'muc', 'cache', 'localcache', 'temp'] as $sub) {
 }
 
 // The site settings point moodle at the working copy.
-// They are written as a config.php in the moodle folder, which is removed when the scrub ends.
+// Write them as a config.php in the moodle folder. PHP deletes it when the scrub ends, pass or fail.
+// A killed scrub leaves it behind, and the next run stops until it is deleted.
 $settings = [
     'dbtype' => 'sqlite3',
     'dblibrary' => 'pdo',
@@ -144,7 +145,7 @@ $settings = [
     'proxyport' => 9,
     'proxybypass' => '',
 ];
-$configphp = "<?php\n// Written by scrub-snapshot.php. Removed after processing.\n"
+$configphp = "<?php\n// Written by scrub-snapshot.php while it runs. If you find this file, a scrub was stopped. Delete it.\n"
     . "unset(\$CFG);\nglobal \$CFG;\n\$CFG = new stdClass();\n";
 foreach ($settings as $name => $value) {
     $configphp .= "\$CFG->$name = " . var_export($value, true) . ";\n";
@@ -229,7 +230,7 @@ function scrub_all_settings(part_of_admin_tree $node): array {
 }
 
 /**
- * Stops the scrub when a table named in scrub-rules.php is not in the snapshot.
+ * Stops the scrub when a table in scrub-rules.php is not in the snapshot.
  *
  * @param string $table
  */

@@ -11,8 +11,8 @@ php scrub-snapshot.php <moodle-dir> <in.sq3> <out.sq3>
   It must have no `config.php`, because the scrub writes one there while it runs.
 - `<in.sq3>` is the snapshot to scrub. It is not changed.
 - `<out.sq3>` is where the result is written. It must not exist.
-- The result is written with the SQLite specific `VACUUM INTO`, which leaves no deleted values in the file. A copy of
-  the working file would still hold them.
+- SQLite keeps the bytes of deleted rows in the file. The secrets the scrub clears are still in its working file. The
+  scrub writes the result with `VACUUM INTO`, which builds a new file only from the rows that still exist.
 - PHP needs `pdo_sqlite`.
 - The working copy goes in `$TMPDIR`.
 - The scrub exits 0 on success, 1 on bad arguments or when moodle fails to start, and 2 on failure.
@@ -36,8 +36,8 @@ What the scrub changes, in order:
 - Drops the SQLite statistics tables.
 
 The scrub stops without writing a result if a plugin in the snapshot is missing from `<moodle-dir>` or at another
-version, or if `scrub-rules.php` names a table or column that the snapshot lacks. Rules for a plugin that is not
-installed are skipped.
+version, or if a table or column in `scrub-rules.php` is not in the snapshot. Rules for a plugin that is not installed
+are skipped.
 
 Everything else is kept, including messages, the site identifier and the admin account.
 
@@ -52,10 +52,10 @@ php tests/test_scrub.php --moodle=<moodle-dir> --input=<install.sq3> [--php=<php
 The test writes a fake secret for every rule and every password setting declared in the moodle code into a copy of
 the snapshot. It runs the scrub, then checks that each fake secret is gone, as rows and as bytes anywhere in the file.
 It also checks that every table the scrub should not empty keeps its rows, that the file has no free pages, and that
-the scrub refuses bad input.
+the scrub stops on bad input.
 
-Before the scrub, the test runs the checks on the copy. The fake secrets are still in it, so every check should report
-an error for every item it checks. A check that reports fewer is broken, and the test marks it FAIL.
+Before the scrub, the test runs the same checks on the copy. The fake secrets are still in it. Every check should
+report an error for every item it checks. A check that reports fewer is broken, and the test marks it FAIL.
 
 While it runs, the test copies a fake plugin, `tests/fixtures/local_scrubtest`, into `<moodle-dir>/local/scrubtest`
 and removes it at the end. The plugin declares one password setting of each kind and has two tables. That lets the
