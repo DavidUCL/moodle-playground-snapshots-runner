@@ -1,0 +1,17 @@
+{
+    "name": "coursework-demo",
+    "moodleTag": "v4.5.16",
+    "phpVersion": "8.3",
+    "dbType": "mysql",
+    "containerPrefix": "cwsnapshot",
+    "host": "mchef-cwsnapshot.test",
+    "port": 8091,
+    "updateHostHosts": false,
+    "mountPlugins": true,
+    "plugins": [
+        {
+            "repo": "https://github.com/ucl-isd/moodle-mod_coursework.git",
+            "branch": "2026101200"
+        }
+    ]
+}
