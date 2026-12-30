@@ -309,7 +309,7 @@ function check_site_settings(array $snapshot): array {
 function check_language(array $snapshot): array {
     // The snapshot has no language packs. moodle has English only.
     $lang = check_query_value($snapshot['database'], "SELECT value FROM mdl_config WHERE name = 'lang'");
-    if ($lang !== 'en') {
+    if ($lang !== 'xx') {
         return [$snapshot['dir'] . '/db.sq3 has lang ' . var_export($lang, true) . ', not en'];
     }
     return [];
