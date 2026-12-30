@@ -191,5 +191,6 @@ jobs:
 
       - name: Say the snapshot was not published
         if: steps.build.outputs.published != 'already' && env.PUBLISH != 'true'
-        run: echo "The snapshot was built and passed every check. Publish was off, so nothing was published." \
-            | tee -a "$GITHUB_STEP_SUMMARY"
+        run: |
+          echo "The snapshot was built and passed every check. Publish was off, so nothing was published." \
+              | tee -a "$GITHUB_STEP_SUMMARY"
