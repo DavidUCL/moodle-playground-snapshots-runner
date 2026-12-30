@@ -227,6 +227,12 @@ rules file.
 - Start it by hand from main: Actions, Build and publish a snapshot, Run workflow. Choose the profile and the
   playground tag.
 - The `publish` environment waits for a reviewer to approve the run before it starts.
+- Before it publishes, the job loads the new snapshot in the live playground with `playground-test.mjs`, served from the
+  runner. It follows the steps in `playground-test.json` of the profile: log in as a test user and open each page,
+  which must show its expected text. A failed step stops the run before anything is published. The screenshots are
+  kept with the run.
+- With Publish off, the job builds, checks and tests the snapshot but publishes nothing.
+- An empty playground tag means the newest `ucl-v` release.
 - The job builds, checks and runs `publish-snapshot.sh`. It commits and pushes to main only when every check passes.
   Nothing from a failed build leaves the runner.
 - After the push, the job fetches each published file from GitHub and compares its sha256 with the file it built.

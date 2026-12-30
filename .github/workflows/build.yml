@@ -113,6 +113,55 @@ jobs:
           fi
           exit "$status"
 
+      # Load the new snapshot in the live playground before publishing. This runner serves its files.
+      - uses: actions/setup-node@v4
+        if: steps.build.outputs.published != 'already'
+        with:
+          node-version: '22'
+
+      - name: Test the snapshot in the playground
+        if: steps.build.outputs.published != 'already'
+        run: |
+          record="$(php -r '
+              $index = json_decode((string)file_get_contents("index.json"), true);
+              echo end($index["snapshots"])["record"];
+          ')"
+          version_path="$(dirname "$record")"
+          npm install --prefix "$RUNNER_TEMP/playwright" --no-save --silent playwright@1.61.1
+          "$RUNNER_TEMP/playwright/node_modules/.bin/playwright" install --with-deps chromium > /dev/null
+          ln -s "$RUNNER_TEMP/playwright/node_modules" build/node_modules
+          cat > "$RUNNER_TEMP/serve.py" << 'EOF'
+          import functools, http.server, sys
+          class Handler(http.server.SimpleHTTPRequestHandler):
+              def end_headers(self):
+                  self.send_header('Access-Control-Allow-Origin', '*')
+                  self.send_header('Access-Control-Allow-Private-Network', 'true')
+                  self.send_header('Access-Control-Allow-Headers', '*')
+                  super().end_headers()
+              def do_OPTIONS(self):
+                  self.send_response(204)
+                  self.end_headers()
+          handler = functools.partial(Handler, directory=sys.argv[1])
+          http.server.ThreadingHTTPServer(('127.0.0.1', 8765), handler).serve_forever()
+          EOF
+          python3 -I "$RUNNER_TEMP/serve.py" "$GITHUB_WORKSPACE" > /dev/null 2>&1 &
+          server=$!
+          status=0
+          node build/playground-test.mjs "$version_path" "http://localhost:8765/$version_path" \
+              "$RUNNER_TEMP/playground-test" || status=$?
+          kill "$server"
+          rm build/node_modules
+          exit "$status"
+
+      # The screenshots show only the made up demo data of the snapshot.
+      - name: Keep the playground screenshots
+        if: always() && steps.build.outputs.published != 'already'
+        uses: actions/upload-artifact@v4
+        with:
+          name: playground-test
+          path: ${{ runner.temp }}/playground-test/*.png
+          if-no-files-found: ignore
+
       - name: Stage and commit the snapshot
         if: steps.build.outputs.published != 'already' && env.PUBLISH == 'true'
         id: commit
