@@ -16,9 +16,14 @@ on:
         options:
           - coursework-demo
       playground-tag:
-        description: ucl-isd/moodle-playground release tag, such as ucl-v1
+        description: ucl-isd/moodle-playground release tag, such as ucl-v1. Empty means the newest ucl-v release
         type: string
-        required: true
+        required: false
+        default: ''
+      publish:
+        description: Publish the snapshot to main when every check passes
+        type: boolean
+        default: true
 
 permissions:
   contents: read
@@ -42,6 +47,7 @@ jobs:
     env:
       PROFILE: ${{ inputs.profile }}
       PLAYGROUND_TAG: ${{ inputs.playground-tag }}
+      PUBLISH: ${{ inputs.publish }}
       # Xdebug prints the value of every function argument in a warning.
       XDEBUG_MODE: 'off'
     steps:
@@ -81,6 +87,16 @@ jobs:
           git config --global url."$RUNNER_TEMP/courseworkdemo.git".insteadOf \
               https://github.com/ucl-isd/moodle-tool_courseworkdemo.git
 
+      # An empty tag means the newest ucl-v release of the playground.
+      - name: Choose the playground tag
+        run: |
+          if [[ -z "$PLAYGROUND_TAG" ]]; then
+              PLAYGROUND_TAG="$(git ls-remote --tags --refs https://github.com/ucl-isd/moodle-playground.git 'ucl-v*' \
+                  | sed 's#.*refs/tags/##' | sort -V | tail -n 1)"
+              echo "PLAYGROUND_TAG=$PLAYGROUND_TAG" >> "$GITHUB_ENV"
+          fi
+          echo "Playground tag: $PLAYGROUND_TAG" | tee -a "$GITHUB_STEP_SUMMARY"
+
       - name: Build the snapshot
         id: build
         run: |
@@ -98,7 +114,7 @@ jobs:
           exit "$status"
 
       - name: Stage and commit the snapshot
-        if: steps.build.outputs.published != 'already'
+        if: steps.build.outputs.published != 'already' && env.PUBLISH == 'true'
         id: commit
         run: |
           record="$(php -r '
@@ -114,7 +130,7 @@ jobs:
 
       # The token goes to this step only. When main has moved since the checkout, the push fails and so does the job.
       - name: Push to main
-        if: steps.build.outputs.published != 'already'
+        if: steps.build.outputs.published != 'already' && env.PUBLISH == 'true'
         env:
           TOKEN: ${{ github.token }}
         run: |
@@ -123,7 +139,7 @@ jobs:
 
       # Check that GitHub serves each published file as it was built.
       - name: Check the published files
-        if: steps.build.outputs.published != 'already'
+        if: steps.build.outputs.published != 'already' && env.PUBLISH == 'true'
         run: |
           commit="$(git rev-parse HEAD)"
           for path in $(git show --name-only --format= HEAD); do
@@ -144,7 +160,7 @@ jobs:
           done
 
       - name: Print a playground link
-        if: steps.build.outputs.published != 'already'
+        if: steps.build.outputs.published != 'already' && env.PUBLISH == 'true'
         env:
           RECORD: ${{ steps.commit.outputs.record }}
         run: |
@@ -172,3 +188,8 @@ jobs:
               $json = json_encode($blueprint, JSON_UNESCAPED_SLASHES);
               echo "https://ucl-isd.github.io/moodle-playground/?blueprint=" . rawurlencode($json) . "\n";
           ' "$RECORD" "$GITHUB_REPOSITORY" "$(git rev-parse HEAD)" | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: Say the snapshot was not published
+        if: steps.build.outputs.published != 'already' && env.PUBLISH != 'true'
+        run: echo "The snapshot was built and passed every check. Publish was off, so nothing was published." \
+            | tee -a "$GITHUB_STEP_SUMMARY"
