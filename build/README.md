@@ -226,7 +226,8 @@ rules file.
 
 - Start it by hand from main: Actions, Build and publish a snapshot, Run workflow. Choose the profile and the
   playground tag.
-- The `publish` environment waits for a reviewer to approve the run before it starts.
+- Anyone with write access to the repo can run it. The `publish` environment keeps the deploy key secret and lets the
+  job run only from main.
 - Before it publishes, the job loads the new snapshot in the live playground with `playground-test.mjs`, served from the
   runner. It follows the steps in `playground-test.json` of the profile: log in as a test user and open each page,
   which must show its expected text. A failed step stops the run before anything is published. The screenshots are

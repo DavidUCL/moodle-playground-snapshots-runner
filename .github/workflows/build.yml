@@ -1,6 +1,7 @@
 # Builds a snapshot on a GitHub runner and publishes it to main.
 #
-# - Start it by hand from main. The publish environment waits for a reviewer before the job starts.
+# - Start it by hand from main. Anyone with write access to the repo can run it.
+# - The publish environment keeps the deploy key secret, and lets the job run only from main.
 # - The job builds with build/build-snapshot.sh, the same script as a local build.
 # - It publishes only when every check passes. Nothing from a failed build leaves the runner.
 # - Only demo profiles are offered. A profile built from a real database must not run on a public runner.
