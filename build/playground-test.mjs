@@ -63,7 +63,10 @@ const blueprint = { preferredVersions: { php: '8.3', moodle: `${major}.${minor}`
 
 // The public playground page fetches the files from this runner. Chromium blocks that unless these checks are off.
 const browser = await chromium.launch({
-    args: ['--disable-features=BlockInsecurePrivateNetworkRequests,PrivateNetworkAccessRespectPreflightResults,LocalNetworkAccessChecks'],
+    args: [
+        '--disable-features=' +
+            'BlockInsecurePrivateNetworkRequests,PrivateNetworkAccessRespectPreflightResults,LocalNetworkAccessChecks',
+    ],
 });
 const page = await browser.newPage({ viewport: { width: 1400, height: 900 } });
 const consoleLines = [];
