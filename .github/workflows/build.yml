@@ -3,7 +3,7 @@
 # - Start it by hand from main. The publish environment waits for a reviewer before the job starts.
 # - The job builds with build/build-snapshot.sh, the same script as a local build.
 # - It publishes only when every check passes. Nothing from a failed build leaves the runner.
-# - Only demo profiles are offered. A profile built from a real database never runs on a public runner.
+# - Only demo profiles are offered. A profile built from a real database must not run on a public runner.
 
 name: Build and publish a snapshot
 
@@ -67,7 +67,7 @@ jobs:
           fi
 
       # The coursework demo tool repo is internal. Use the deploy key once to copy it here, then delete the key.
-      # git reads the tool repo from the copy. The build step never sees the key.
+      # git reads the tool repo from the copy. The build step does not see the key.
       - name: Copy the coursework demo tool
         if: env.PROFILE == 'coursework-demo'
         env:
