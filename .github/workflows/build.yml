@@ -112,7 +112,7 @@ jobs:
               commit --quiet -m "Add the $slug snapshot"
           echo "record=$record" >> "$GITHUB_OUTPUT"
 
-      # The token goes to this step only. A push refused because main moved fails the job.
+      # The token goes to this step only. When main has moved since the checkout, the push fails and so does the job.
       - name: Push to main
         if: steps.build.outputs.published != 'already'
         env:
@@ -150,20 +150,25 @@ jobs:
         run: |
           php -r '
               $record = json_decode((string)file_get_contents($argv[1]), true);
-              $recipe = json_decode((string)file_get_contents("build/profiles/" . $record["profile"]["name"] . "/recipe.mrecipe.json"), true);
+              $profile = $record["profile"];
+              $recipefile = "build/profiles/" . $profile["name"] . "/recipe.mrecipe.json";
+              $recipe = json_decode((string)file_get_contents($recipefile), true);
               $base = "https://raw.githubusercontent.com/" . $argv[2] . "/" . $argv[3] . "/" . dirname($argv[1]);
               $steps = [
                   ["step" => "unzip", "critical" => true, "data" => ["url" => "$base/files.zip"],
                       "destination" => "/persist/moodledata/filedir"],
                   ["step" => "restoreDatabase", "critical" => true, "url" => "$base/db.sq3"],
               ];
+              // Install the version plugin at the commit the snapshot was built from. The playground has no code of it.
+              $pattern = "~/moodle-" . preg_quote($profile["versionPlugin"], "~") . "(\.git)?$~";
               foreach ($recipe["plugins"] as $plugin) {
-                  if (preg_match("~/moodle-" . preg_quote($record["profile"]["versionPlugin"], "~") . "(\.git)?$~", $plugin["repo"])) {
-                      $repo = preg_replace("~\.git$~", "", $plugin["repo"]);
-                      $steps[] = ["step" => "installMoodlePlugin", "url" => "$repo/archive/" . $record["profile"]["commit"] . ".zip"];
+                  if (preg_match($pattern, $plugin["repo"])) {
+                      $archive = preg_replace("~\.git$~", "", $plugin["repo"]) . "/archive/" . $profile["commit"] . ".zip";
+                      $steps[] = ["step" => "installMoodlePlugin", "url" => $archive];
                   }
               }
               [$major, $minor] = explode(".", $record["moodle"]["release"]);
               $blueprint = ["preferredVersions" => ["php" => "8.3", "moodle" => "$major.$minor"], "steps" => $steps];
-              echo "https://ucl-isd.github.io/moodle-playground/?blueprint=" . rawurlencode(json_encode($blueprint, JSON_UNESCAPED_SLASHES)) . "\n";
+              $json = json_encode($blueprint, JSON_UNESCAPED_SLASHES);
+              echo "https://ucl-isd.github.io/moodle-playground/?blueprint=" . rawurlencode($json) . "\n";
           ' "$RECORD" "$GITHUB_REPOSITORY" "$(git rev-parse HEAD)" | tee -a "$GITHUB_STEP_SUMMARY"
