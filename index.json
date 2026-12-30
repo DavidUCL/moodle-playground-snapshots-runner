@@ -1,0 +1,13 @@
+{
+    "schema": 1,
+    "snapshots": [
+        {
+            "slug": "coursework-demo",
+            "branch": "MOODLE_405_STABLE",
+            "release": "4.5.16",
+            "version": "2026082701",
+            "playgroundTag": "ucl-v1",
+            "record": "data/coursework-demo/MOODLE_405_STABLE/4.5.16/2026082701/snapshot.json"
+        }
+    ]
+}
