@@ -21,6 +21,10 @@ on:
 permissions:
   contents: read
 
+defaults:
+  run:
+    shell: bash
+
 env:
   # Xdebug prints the value of every function argument in a warning.
   XDEBUG_MODE: 'off'
